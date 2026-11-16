@@ -1007,14 +1007,15 @@ function twoLabel(back) {
   return (a.getMonth() + 1) + '・' + (b.getMonth() + 1) + '月';
 }
 function setPeriod(kind) { [state.from, state.to] = periodPreset(kind); state.period = kind; loadDash(); }
+function setGrade(g) { state.grade = g; loadDash(); }
 function applyPeriod() { state.from = $('pd-from').value; state.to = $('pd-to').value; state.period = ''; loadDash(); }
 function loadDash() {
   if (!state.from) setPeriodVals('fy');
-  api('getDashboard', state.pin, state.from, state.to).then(d => {
+  api('getDashboard', state.pin, state.from, state.to, state.grade || '').then(d => {
     state.dash = d;
     const loanCols = [['会員番号', l => l.sno], ['氏名', l => l.name], ['本', l => l.title, 1], ['貸出日', l => l.out], ['期限', l => l.due]];
     const sl = s => s.replace(/-/g, '/');
-    const range = d.from <= '2000-01-01' ? '全期間' : sl(d.from) + '〜' + sl(d.to);
+    const range = (d.from <= '2000-01-01' ? '全期間' : sl(d.from) + '〜' + sl(d.to)) + (d.grade ? '・' + d.grade : '');
     const pbtn = (k, label) => '<button class="btn small' + (state.period === k ? ' primary' : '') + '" onclick="setPeriod(\'' + k + '\')">' + label + '</button>';
     $('p-dash').innerHTML =
       '<div class="stats">' +
@@ -1031,6 +1032,8 @@ function loadDash() {
       '<div class="inline">' + pbtn('month', '今月') + pbtn('lastmonth', '先月') + pbtn('two', twoLabel(0)) + pbtn('lasttwo', twoLabel(1)) + pbtn('fy', '今年度') + pbtn('lastfy', '昨年度') + pbtn('all', '全期間') + '</div>' +
       '<div class="inline" style="margin-top:8px"><input type="date" id="pd-from" value="' + esc(d.from <= '2000-01-01' ? '' : d.from) + '">〜' +
       '<input type="date" id="pd-to" value="' + esc(d.to) + '"><button class="btn small" onclick="applyPeriod()">この期間で表示</button></div>' +
+      '<div class="inline" style="margin-top:8px"><span style="font-size:15px">学年：</span><select id="pd-grade" onchange="setGrade(this.value)" style="font-size:16px;padding:6px 8px;border:2px solid var(--line);border-radius:10px">' +
+      '<option value="">すべての学年</option>' + (d.grades || []).map(g => '<option' + (g === d.grade ? ' selected' : '') + '>' + esc(g) + '</option>').join('') + '</select></div>' +
       '<div class="inline" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">' +
       '<button class="btn small green" onclick="printPoster()">🖨 掲示用ポスターを印刷</button>' +
       '<label style="font-size:15px"><input type="checkbox" id="pd-readers" style="width:auto"> よく借りた人も載せる（名前が出ます）</label></div></div>' +
@@ -1172,8 +1175,8 @@ function printPoster() {
     '<div class="bar"><button onclick="print()">🖨 印刷する</button></div>' +
     '<div class="page' + (readers.length ? ' withr' : '') + '">' +
     '<div class="hd"><span class="brand">📚 大木文庫</span>' +
-    '<div class="h1"><span class="when">' + esc(when.head) + '</span>人気の本<span class="best">BEST ' + books.length + '</span></div>' +
-    '<div class="sub">' + esc(when.sub) + '　｜　貸出 ' + d.nYear + '回・' + d.nReaders + '人が借りました</div></div>' +
+    '<div class="h1"><span class="when">' + esc((d.grade ? d.grade + ' ' : '') + when.head) + '</span>人気の本<span class="best">BEST ' + books.length + '</span></div>' +
+    '<div class="sub">' + esc(when.sub) + (d.grade ? '（' + esc(d.grade) + 'の生徒）' : '') + '　｜　貸出 ' + d.nYear + '回・' + d.nReaders + '人が借りました</div></div>' +
     '<div class="top">' + top.map((b, i) => card(b, i, i === 0)).join('') + '</div>' +
     (rest.length ? '<div class="rest"><h2>4位〜' + books.length + '位</h2><ol>' + rest.map(row).join('') + '</ol></div>' : '<div class="rest"></div>') +
     (readers.length ? '<div class="readers"><h2>📖 たくさん借りた人</h2><div class="rd">' + readers.map((s, i) => {
@@ -1613,12 +1616,12 @@ const MOCK = (() => {
       const lucky = late || !c ? null : { id: c.id, title: c.title, author: c.author || '', shelf: c.shelf, sticker: c.sticker || '' };
       return { ok: true, title: b.title, name: students[l.sno], late: late, shelf: b.shelf, lucky: lucky }; },
     adminLogin: p => p === '0000' ? { ok: true } : { ok: false, msg: 'PINがちがいます（デモは 0000）' },
-    getDashboard: (p, from, to) => { pin(p); const act = loans.filter(l => !l.ret).map(view); const sc = {}, bc = {};
-      from = from || '2026-04-01'; to = to || today;
-      const inRange = loans.filter(l => k(l.out) >= from && k(l.out) <= to);
+    getDashboard: (p, from, to, grade) => { pin(p); const act = loans.filter(l => !l.ret).map(view); const sc = {}, bc = {};
+      from = from || '2026-04-01'; to = to || today; grade = grade || '';
+      const inRange = loans.filter(l => k(l.out) >= from && k(l.out) <= to && (!grade || grade === 'テスト'));
       inRange.forEach(l => { (sc[l.sno] = sc[l.sno] || { sno: l.sno, name: students[l.sno], n: 0 }).n++; const t = books.find(b => b.id === l.id).title; (bc[l.id] = bc[l.id] || { id: l.id, title: t, n: 0, shelf: books.find(b => b.id === l.id).shelf }).n++; });
       const top = o => Object.values(o).sort((a, b) => b.n - a.n);
-      return { today: f(now), from: from, to: to, nBooks: books.filter(b => !b.status).length, nLost: books.filter(b => b.status === '紛失').length, nActive: act.length, nOverdue: act.filter(l => l.overdue).length,
+      return { today: f(now), from: from, to: to, grade: grade, grades: ['テスト'], nBooks: books.filter(b => !b.status).length, nLost: books.filter(b => b.status === '紛失').length, nActive: act.length, nOverdue: act.filter(l => l.overdue).length,
         nYear: inRange.length, nReaders: Object.keys(sc).length, overdue: act.filter(l => l.overdue), active: act, studentRank: top(sc), bookRank: top(bc) }; },
     getStudentHistory: (p, sno) => { pin(p); sno = String(Number(sno)); if (!students[sno]) return { ok: false, msg: 'その生徒番号は見つかりません。' };
       const s = status(sno);
