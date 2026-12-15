@@ -301,14 +301,8 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
             <input type="file" accept="image/*" capture="environment" onchange="scanPhoto(this, doBorrow)"></label>
         </div>
       </div>
-      <details class="manual">
-        <summary>QRラベルが読み取れないとき</summary>
-        <p class="hint">ラベルに書いてある4桁の番号（例：1012）を入力してください</p>
-        <div class="scanrow">
-          <input id="borrow-code" class="scan" placeholder="ばんごう" inputmode="numeric" autocomplete="off" autocapitalize="off">
-          <button class="btn primary" onclick="submitScan('borrow-code')">OK</button>
-        </div>
-      </details>
+      <!-- 借りるときは番号の手入力はしない（QRを読めないときは先生へ） -->
+      <p class="hint" style="font-size:19px;margin-top:14px">QRラベルが読み取れないときは、<b>先生に知らせてください</b></p>
     </div>
     <div class="row"><button class="btn" onclick="home()">やめる</button></div>
   </section>
@@ -330,14 +324,8 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
         </div>
       </div>
       <p class="hint">会員番号の入力はいりません</p>
-      <details class="manual">
-        <summary>QRラベルが読み取れないとき</summary>
-        <p class="hint">ラベルに書いてある4桁の番号（例：1012）を入力してください</p>
-        <div class="scanrow">
-          <input id="return-code" class="scan" placeholder="ばんごう" inputmode="numeric" autocomplete="off" autocapitalize="off">
-          <button class="btn primary" onclick="submitScan('return-code')">OK</button>
-        </div>
-      </details>
+      <!-- 返すときも番号の手入力はしない（QRを読めないときは先生へ） -->
+      <p class="hint" style="font-size:19px;margin-top:10px">QRラベルが読み取れないときは、<b>先生に知らせてください</b></p>
     </div>
     <div class="row"><button class="btn" onclick="home()">やめる</button></div>
   </section>
@@ -920,9 +908,9 @@ function submitScan(id) {
   const el = $(id), v = el.value.trim();
   el.value = '';
   if (!v) return el.focus();
-  ({ 'borrow-code': doBorrow, 'return-code': doReturn, 'isbn-scan': doLookup })[id](v);
+  ({ 'isbn-scan': doLookup })[id](v);
 }
-['borrow-code', 'return-code', 'isbn-scan'].forEach(id => {
+['isbn-scan'].forEach(id => {
   $(id).addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitScan(id); }
   });
