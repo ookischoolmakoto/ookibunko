@@ -40,6 +40,9 @@ button{font-family:inherit;cursor:pointer}
 .steps-sno{display:flex;justify-content:center;gap:10px;margin:14px 0 -6px}
 .steps-sno span{font-size:17px;padding:5px 16px;border-radius:999px;background:#efe8d8;color:var(--muted)}
 .steps-sno span.on{background:var(--borrow);color:#fff;font-weight:700}
+ruby rt{font-size:.5em;font-weight:500;letter-spacing:0;line-height:1}
+.kuji-rank rt{font-size:.26em;font-weight:700}
+.big rt{font-size:.4em}
 #sno.birth{font-size:clamp(22px,5vw,30px);letter-spacing:.06em;white-space:nowrap;padding-left:6px;padding-right:6px;display:flex;align-items:center;justify-content:center}
 #sno.birth small{font-size:.55em;color:var(--muted);margin:0 .3em}
 .btn{font-size:20px;padding:12px 24px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
@@ -258,7 +261,7 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
     <div class="steps-sno"><span id="st1" class="on">① 会員番号</span><span id="st2">② 生年月日</span></div>
     <h2 id="sno-h">四谷大塚の会員番号8桁を入力してください</h2>
     <div class="display" id="sno"></div>
-    <p class="hint" id="sno-hint" style="display:none">例：2014年5月3日生まれ → 20140503</p>
+    <p class="hint" id="sno-hint" style="display:none">例：2014年5月13日生まれ → 20140513</p>
     <div class="msg-err" id="sno-err"></div>
     <div class="keypad">
       <button onclick="key('1')">1</button><button onclick="key('2')">2</button><button onclick="key('3')">3</button>
@@ -272,7 +275,7 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
   <!-- 本人確認 -->
   <section id="v-confirm" class="view">
     <h2 style="margin-top:30px">あなたは</h2>
-    <div class="display" id="cf-name" style="letter-spacing:.05em;max-width:560px"></div>
+    <div class="display noruby" id="cf-name" style="letter-spacing:.05em;max-width:560px"></div>
     <p class="hint" id="cf-no" style="font-size:20px"></p>
     <h2>ですか？</h2>
     <div class="row">
@@ -284,7 +287,7 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
   <!-- 借りる本を読む -->
   <section id="v-borrow-book" class="view">
     <div class="modebar borrow">📗 本を借りる</div>
-    <h2 id="greet"></h2>
+    <h2 id="greet" class="noruby"></h2>
     <div id="my-loans"></div>
     <div id="borrow-scan" class="scanbox">
       <ol class="steps">
@@ -302,7 +305,7 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
         <summary>QRラベルが読み取れないとき</summary>
         <p class="hint">ラベルに書いてある4桁の番号（例：1012）を入力してください</p>
         <div class="scanrow">
-          <input id="borrow-code" class="scan" placeholder="番号" inputmode="numeric" autocomplete="off" autocapitalize="off">
+          <input id="borrow-code" class="scan" placeholder="ばんごう" inputmode="numeric" autocomplete="off" autocapitalize="off">
           <button class="btn primary" onclick="submitScan('borrow-code')">OK</button>
         </div>
       </details>
@@ -331,7 +334,7 @@ details.manual summary{color:var(--accent);font-size:17px;cursor:pointer;padding
         <summary>QRラベルが読み取れないとき</summary>
         <p class="hint">ラベルに書いてある4桁の番号（例：1012）を入力してください</p>
         <div class="scanrow">
-          <input id="return-code" class="scan" placeholder="番号" inputmode="numeric" autocomplete="off" autocapitalize="off">
+          <input id="return-code" class="scan" placeholder="ばんごう" inputmode="numeric" autocomplete="off" autocapitalize="off">
           <button class="btn primary" onclick="submitScan('return-code')">OK</button>
         </div>
       </details>
@@ -633,6 +636,77 @@ function tick() {
 }
 tick(); setInterval(tick, 60000);
 
+// ---- ふりがな（生徒用の画面だけ。低学年でも読めるように） ----
+// 画面に出た文字の漢字に、下の辞書でルビをふる。長いことばから先に当てる。
+// {漢字|よみ} の外の文字は「前後の文字で読みを決める」ための目印（例：お{話|はなし}／{話|はな}す）
+// 書名（『』の中）と、class="noruby" の中（生徒の名前・書名）にはふらない。
+// 辞書にない漢字はルビなしで出る。新しい文言を足したら、ここにも読みを足す。
+const RUBY_WORDS = (
+  '大木文庫|おおきぶんこ 会員番号|かいいんばんごう 番号|ばんごう 四谷大塚|よつやおおつか 生年月日|せいねんがっぴ ' +
+  '入力|にゅうりょく 貸出期間|かしだしきかん 貸出禁止|かしだしきんし 貸出中|かしだしちゅう 貸出|かしだし 期間|きかん 週間|しゅうかん ' +
+  '返却期限|へんきゃくきげん 返却済|へんきゃくず 返却|へんきゃく 期限内|きげんない 期限切|きげんぎ 期限|きげん 現在|げんざい ' +
+  '先生|せんせい 本棚|ほんだな 写真|しゃしん 最初|さいしょ 画面|がめん 確認|かくにん 登録|とうろく 状態|じょうたい ' +
+  '複数冊|ふくすうさつ 同時|どうじ 何回|なんかい 一度|いちど 一日|いちにち 一生|いっしょう 今日|きょう 明日|あした ' +
+  '元気|げんき 作者|さくしゃ 予感|よかん 大丈夫|だいじょうぶ 大切|たいせつ 大吉|だいきち 中吉|ちゅうきち 小吉|しょうきち ' +
+  '末吉|すえきち 感想|かんそう 指定|してい 挑戦|ちょうせん 最高|さいこう 発見|はっけん 登場人物|とうじょうじんぶつ ' +
+  '表紙|ひょうし 言葉|ことば 読書日和|どくしょびより 読書力|どくしょりょく 読書|どくしょ 運気|うんき 水筒|すいとう ' +
+  '鉛筆|えんぴつ 辞書|じしょ 秒後|びょうご 出会|であ 本人|ほんにん 名前|なまえ 時間|じかん 自分|じぶん ' +
+  '紛失|ふんしつ 端末|たんまつ 設定|せってい 合言葉|あいことば 途中|とちゅう'
+).split(' ').map(w => w.split('|')).map(([k, r]) => ['{' + k + '|' + r + '}', k]).concat([
+  // 前後の文字で読みが変わるもの
+  ['お{話|はなし}', 'お話'], ['{生|う}まれ', '生まれ'], ['{上|あ}が', '上が'], ['{貸|か}し{出|だ}', '貸し出'], ['{日|ひ}です', '日です'],
+  ['持ち{出|だ}', '持ち出'], ['10{分|ぷん}', '10分'], ['（{月|げつ}）', '（月）'], ['（{火|か}）', '（火）'],
+  ['（{水|すい}）', '（水）'], ['（{木|もく}）', '（木）'], ['（{金|きん}）', '（金）'], ['（{土|ど}）', '（土）'], ['（{日|にち}）', '（日）'],
+]).concat((
+  // 1文字（送りがなは辞書に入れず、そのまま後ろに残る）
+  '一|いち 本|ほん 番|ばん 冊|さつ 桁|けた 例|れい 年|ねん 月|がつ 日|にち 秒|びょう 分|ふん 色|いろ 棚|たな 禁|きん ' +
+  '赤|あか 黄|き 青|あお 緑|みどり 中|なか 前|まえ 次|つぎ 手|て 気|き 運|うん 倍|ばい 吉|きち 音|おと 下|した 先|さき 今|いま ' +
+  '楽|たの 引|ひ 少|すこ 厚|あつ 短|みじか 寝|ね 伸|の 始|はじ 当|あ 戻|もど 探|さが 撮|と 取|と 読|よ 書|か 借|か ' +
+  '返|かえ 帰|かえ 使|つか 見|み 知|し 出|で 入|い 向|む 映|うつ 新|あたら 同|おな 友|とも 開|ひら 過|す 貼|は 持|も ' +
+  '終|お 続|つづ 消|け 付|ふ 話|はな 生|う 上|うえ 後|あと 大|おお 小|ちい 名|な 人|ひと 何|なに 時|とき 押|お 待|ま 止|と 貸|か 枠|わく 水|みず'
+).split(' ').map(w => w.split('|')).map(([k, r]) => ['{' + k + '|' + r + '}', k]))
+  .map(([pat, surf]) => ({ surf: surf, html: pat.replace(/\{([^|]+)\|([^}]+)\}/g, '<ruby>$1<rt>$2</rt></ruby>') }))
+  .sort((a, b) => b.surf.length - a.surf.length);
+const HAS_KANJI = /[一-龯々]/;
+function rubyText(t) {
+  let out = '', i = 0, inTitle = 0;
+  while (i < t.length) {
+    const c = t[i];
+    if (c === '『') inTitle++;
+    if (c === '』' && inTitle) inTitle--;
+    if (!inTitle && (HAS_KANJI.test(c) || /[1（お持]/.test(c))) {
+      const w = RUBY_WORDS.find(w => t.startsWith(w.surf, i));
+      if (w) { out += w.html; i += w.surf.length; continue; }
+    }
+    out += esc(c); i++;
+  }
+  return out;
+}
+const RUBY_VIEWS = ['v-home', 'v-student', 'v-confirm', 'v-borrow-book', 'v-return', 'v-result'];
+function rubyize(root) {
+  const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => HAS_KANJI.test(n.nodeValue) && !n.parentElement.closest('ruby, .noruby, script, style, textarea, option')
+      ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  const nodes = [];
+  while (tw.nextNode()) nodes.push(tw.currentNode);
+  nodes.forEach(n => {
+    const html = rubyText(n.nodeValue);
+    if (html === esc(n.nodeValue)) return;
+    const span = document.createElement('span');
+    span.innerHTML = html;
+    n.replaceWith(...span.childNodes);
+  });
+}
+let rubyQueued = false;
+function rubyAll() {
+  rubyQueued = false;
+  if (MODE !== 'student') return;
+  RUBY_VIEWS.forEach(id => $(id) && rubyize($(id)));
+}
+new MutationObserver(() => { if (!rubyQueued) { rubyQueued = true; rubyAll(); } })
+  .observe(document.querySelector('main'), { childList: true, subtree: true, characterData: true });
+setTimeout(rubyAll, 0);
+
 // ---- 借りる ----
 function startBorrow() { state.sno = ''; state.birth = ''; state.step = 'sno'; renderSno(); $('sno-err').textContent = ''; show('v-student'); }
 const MEMBER_DIGITS = 8;   // 会員番号のけた数
@@ -689,7 +763,7 @@ function renderBorrow() {
   let h = '';
   if (r.loans.length) {
     h += '<div class="card"><b>現在借りている本</b><ul>' + r.loans.map(l =>
-      '<li>' + esc(l.title) + ' … <span class="' + (l.overdue ? 'late' : '') + '">' + esc(l.due) + ' まで' + (l.overdue ? '（期限切れ）' : '') + '</span></li>'
+      '<li><span class="noruby">' + esc(l.title) + '</span> … <span class="' + (l.overdue ? 'late' : '') + '">' + esc(l.due) + ' まで' + (l.overdue ? '（期限切れ）' : '') + '</span></li>'
     ).join('') + '</ul></div>';
   }
   if (!r.canBorrow) h += '<div class="card stop">' + esc(r.reason) + '</div>';
@@ -777,7 +851,7 @@ function drawOmikuji(lucky) {
       (lucky
         ? '<div class="kuji-book"><small>📖 今日のラッキー本（いま借りられます）</small>' +
           '<div class="kb-title">『' + esc(lucky.title) + '』</div>' +
-          (lucky.author ? '<div class="kb-author">' + esc(lucky.author) + '</div>' : '') +
+          (lucky.author ? '<div class="kb-author noruby">' + esc(lucky.author) + '</div>' : '') +
           '<div class="kb-where"><span class="chip" style="background:' + SHELF_COLOR[shelf] + '">' + esc(shelf) + '</span> の本棚の' +
           ' <span class="kb-no">' + esc(lucky.sticker) + '</span> 番</div></div>' +
           '<div class="kuji-hint">次はこの本を借りてみましょう</div></div>'
